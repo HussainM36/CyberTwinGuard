@@ -8,6 +8,7 @@ from backend.twin_module.config import (
     STATUS_SAFE,
     STATUS_AT_RISK,
     STATUS_COMPROMISED,
+    STATUS_BLOCKED,
     COLOR_MAP,
     COMPROMISE_THRESHOLD,
     AT_RISK_THRESHOLD,
@@ -43,12 +44,14 @@ def simulate_propagation(
     elapsed_mins = 0
     step_counter = 1
     timeline: list[TimelineStep] = [first_step]
+    attack_paths: list[str] = []
 
     queue = deque([entry_id])
     visited = {entry_id}
 
     while queue:
         current_node = queue.popleft()
+        current_label = G.nodes[current_node]["label"]
 
         for _, neighbor, edge_data in G.out_edges(current_node, data=True):
             if neighbor in visited:
@@ -68,6 +71,7 @@ def simulate_propagation(
 
                 G.nodes[neighbor]["status"] = STATUS_COMPROMISED
                 G.nodes[neighbor]["color"] = COLOR_MAP[STATUS_COMPROMISED]
+                attack_paths.append(f"{current_label} -> {target_data['label']}")
 
                 timeline.append(
                     TimelineStep(
@@ -91,6 +95,7 @@ def simulate_propagation(
 
                 G.nodes[neighbor]["status"] = STATUS_AT_RISK
                 G.nodes[neighbor]["color"] = COLOR_MAP[STATUS_AT_RISK]
+                attack_paths.append(f"{current_label} -> {target_data['label']} (At Risk)")
 
                 timeline.append(
                     TimelineStep(
@@ -104,6 +109,32 @@ def simulate_propagation(
                         mitre_technique=mitre_tech,
                         spread_probability=prob,
                         graph_snapshot=take_graph_snapshot(G),
+                    )
+                )
+
+            elif edge_data.get("firewall_filtered") or target_data.get("mfa_enabled"):
+                visited.add(neighbor)
+                elapsed_mins += 1
+                step_counter += 1
+
+                snapshot = take_graph_snapshot(G)
+                snapshot[neighbor] = {
+                    "status": STATUS_BLOCKED,
+                    "color": COLOR_MAP[STATUS_BLOCKED],
+                }
+
+                timeline.append(
+                    TimelineStep(
+                        step=step_counter,
+                        time=_format_sim_time(base_dt, elapsed_mins),
+                        node_id=neighbor,
+                        node_label=target_data["label"],
+                        status=STATUS_BLOCKED,
+                        color=COLOR_MAP[STATUS_BLOCKED],
+                        action=f"Attack Blocked — Firewall/MFA Defended {target_data['label']}",
+                        mitre_technique=mitre_tech,
+                        spread_probability=prob,
+                        graph_snapshot=snapshot,
                     )
                 )
 
@@ -135,6 +166,7 @@ def simulate_propagation(
         threat_score=threat_score,
         compromised_nodes=compromised_nodes,
         at_risk_nodes=at_risk_nodes,
+        attack_paths=attack_paths,
         node_risk_map=node_risk_map,
         timeline_steps=timeline,
     )

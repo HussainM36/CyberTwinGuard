@@ -1,0 +1,82 @@
+{
+  "company_id": "comp_shopkart",
+  "company_name": "ShopKart E-Commerce",
+  "nodes": [
+    {
+      "id": "cloud_waf",
+      "label": "Cloud WAF",
+      "type": "firewall",
+      "tier": 1,
+      "criticality": "HIGH",
+      "is_patched": true,
+      "mfa_enabled": true,
+      "edr_active": true,
+      "vulnerability_score": 0.20,
+      "open_ports": [443],
+      "hourly_loss": 30000,
+      "customers_impacted": 0
+    },
+    {
+      "id": "public_web_app",
+      "label": "Storefront Web App",
+      "type": "server",
+      "tier": 2,
+      "criticality": "HIGH",
+      "is_patched": false,
+      "mfa_enabled": false,
+      "edr_active": false,
+      "vulnerability_score": 0.86,
+      "open_ports": [80, 443, 22],
+      "hourly_loss": 80000,
+      "customers_impacted": 3000
+    },
+    {
+      "id": "api_gateway",
+      "label": "Internal API Gateway",
+      "type": "server",
+      "tier": 3,
+      "criticality": "CRITICAL",
+      "is_patched": false,
+      "mfa_enabled": false,
+      "edr_active": true,
+      "vulnerability_score": 0.82,
+      "open_ports": [443, 445],
+      "hourly_loss": 100000,
+      "customers_impacted": 4000
+    },
+    {
+      "id": "payment_service",
+      "label": "Payment Microservice",
+      "type": "server",
+      "tier": 3,
+      "criticality": "CRITICAL",
+      "is_patched": true,
+      "mfa_enabled": true,
+      "edr_active": true,
+      "vulnerability_score": 0.70,
+      "open_ports": [443],
+      "hourly_loss": 150000,
+      "customers_impacted": 5000
+    },
+    {
+      "id": "customer_pii_db",
+      "label": "Customer PII Database",
+      "type": "database",
+      "tier": 4,
+      "criticality": "CRITICAL",
+      "is_patched": false,
+      "mfa_enabled": false,
+      "edr_active": false,
+      "vulnerability_score": 0.90,
+      "open_ports": [5432, 1433],
+      "hourly_loss": 200000,
+      "customers_impacted": 12000
+    }
+  ],
+  "edges": [
+    { "source": "cloud_waf", "target": "public_web_app", "protocol": "HTTPS", "port": 443, "firewall_filtered": true },
+    { "source": "public_web_app", "target": "api_gateway", "protocol": "SMB", "port": 445, "firewall_filtered": false },
+    { "source": "api_gateway", "target": "payment_service", "protocol": "HTTPS", "port": 443, "firewall_filtered": true },
+    { "source": "api_gateway", "target": "customer_pii_db", "protocol": "SQL", "port": 5432, "firewall_filtered": false }
+  ]
+}

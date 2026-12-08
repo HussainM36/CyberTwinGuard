@@ -31,7 +31,11 @@ def activate_digital_twin(
         if endpoints:
             entry_id = max(endpoints, key=lambda item: item[1])[0]
         else:
-            entry_id = list(G.nodes)[0]
+            all_nodes = [
+                (nid, d.get("vulnerability_score", 0.5))
+                for nid, d in G.nodes(data=True)
+            ]
+            entry_id = max(all_nodes, key=lambda item: item[1])[0]
 
     G.nodes[entry_id]["status"] = STATUS_COMPROMISED
     G.nodes[entry_id]["color"] = COLOR_MAP[STATUS_COMPROMISED]
