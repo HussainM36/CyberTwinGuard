@@ -25,8 +25,8 @@ Every member works on an isolated feature branch and merges into `dev` every Sun
 | :--- | :--- | :--- | :--- |
 | **Clarice** | AI/ML Threat Detection, MITRE Mapper & Ollama Llama 3 Copilot | `backend/ml_module/`, `ml_notebooks/` | `feat/ml-copilot` |
 | **Hussain** | Digital Twin Graph Builder, Twin Activation & BFS Propagation Engine | `backend/twin_module/`, `backend/data/topologies/` | `feat/twin-propagation` |
-| **Ananya** | Business Impact (CFO Mode), Mitigation Recommender, What-If Engine & PDF Report | `backend/impact_module/` | `feat/whatif-report` |
-| **Prinson** | FastAPI Endpoints, MongoDB Persistence, Streamlit UI (10 Pages), PyVis & CCTV Replay | `backend/main.py`, `backend/database.py`, `frontend/` | `feat/ui-replay-db` |
+| **Ananya** | Business Impact (CFO Mode), Mitigation Recommender, What-If Engine| `backend/impact_module/` | `feat/whatif-report` |
+| **Prinson** | PDF report generation, PyVis & CCTV Replay, Documentation| `backend/main.py`, `backend/database.py`, `frontend/` | `feat/ui-replay-db` |
 
 ---
 
