@@ -136,12 +136,3 @@ after_result = resimulate_with_mitigations(
 )
 ```
 Supported mitigation actions: `"PATCH"`, `"ENABLE_MFA"`, `"ENABLE_EDR"`, `"ISOLATE"`.
-
----
-
-## 6. Five Golden Rules to Prevent Integration Bugs
-1. **Always Normalize IDs:** Pass all device/node names through `shared.utils.slugify_id()` (`"Finance Server"` → `"finance_server"`).
-2. **Keep `backend/` Framework-Free:** Never import `streamlit` inside `backend/`. Backend functions must accept and return pure Python dicts or Pydantic models.
-3. **Use `graph_snapshot` for Animations:** Member 4 should render `step["graph_snapshot"]` from `timeline_steps` directly in PyVis rather than recalculating node colors in the UI.
-4. **Strip MongoDB `_id`:** Always project `{"_id": 0}` in PyMongo queries so FastAPI never throws `ObjectId` JSON serialization errors.
-5. **Run `pytest -v` Before Merging:** Every pull request into `dev` must pass all existing tests.
