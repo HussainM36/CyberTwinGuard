@@ -34,27 +34,109 @@ Every member works on an isolated feature branch and merges into `dev` every Sun
 
 ```text
 CyberTwinGuard-2.0/
-├── shared/
-│   ├── schemas.py               # [LOCKED] Master Pydantic contracts (Do not edit without team sync)
-│   ├── utils.py                 # Unified slugify_id() helper
-│   └── mock_data/               # Sample JSON payloads for offline parallel development
+├── shared/ #common for all
+│   ├── __init__.py
+│   ├── schemas.py
+│   ├── utils.py
+│   └── mock_data/
+│       ├── sample_company.json
+│       ├── sample_alert.json
+│       ├── mock_bruteforce.json
+│       ├── mock_ransomware.json
+│       ├── mock_sqli_exfil.json
+│       ├── mock_blocked_attack.json
+│       ├── sample_simulation.json
+│       └── sample_whatif.json
 ├── backend/
-│   ├── data/
-│   │   └── topologies/          # Preset enterprise networks (fincorp_enterprise, medicare_hospital)
-│   ├── twin_module/             # [COMPLETE] Digital Twin activation & weighted BFS propagation
+│   ├── __init__.py
+│   ├── main.py
+│   ├── config.py
+│   ├── database.py
+│   ├── routers/
+│   │   ├── __init__.py
+│   │   ├── auth_router.py
+│   │   ├── company_router.py
+│   │   ├── detection_router.py
+│   │   ├── simulation_router.py
+│   │   ├── whatif_router.py
+│   │   ├── copilot_router.py
+│   │   └── report_router.py
+│   ├── ml_module/ #Clarice
+│   │   ├── __init__.py
+│   │   ├── detector.py
+│   │   ├── log_adapter.py
+│   │   ├── mitre_mapper.py
+│   │   ├── copilot_llm.py
+│   │   ├── mitre_mapping.json
+│   │   └── saved_models/
+│   │       ├── xgb_model.pkl
+│   │       ├── iso_model.pkl
+│   │       ├── scaler.pkl
+│   │       └── label_encoder.pkl
+│   ├── twin_module/ #Hussain
+│   │   ├── __init__.py
 │   │   ├── config.py
 │   │   ├── graph_builder.py
 │   │   ├── activator.py
 │   │   ├── attack_rules.py
 │   │   ├── propagator.py
-│   │   └── twin_service.py      # Public entry points for Member 3 & Member 4
-│   ├── ml_module/               # Member 1 workspace
-│   └── impact_module/           # Member 3 workspace
-├── frontend/                    # Member 4 workspace
-├── tests/                       # Automated pytest suite
-├── twin_playground.py           # Standalone Streamlit visual sandbox for Digital Twin testing
+│   │   └── twin_service.py
+│   ├── impact_module/ #Ananya & prinson
+│   │   ├── __init__.py
+│   │   ├── asset_valuations.json
+│   │   ├── cfo_calculator.py
+│   │   ├── recommender.py
+│   │   ├── whatif_engine.py
+│   │   └── pdf_reporter.py
+│   └── data/
+│       ├── topologies/
+│       │   ├── fincorp_enterprise.json
+│       │   ├── medicare_hospital.json
+│       │   └── shopkart_ecommerce.json
+│       └── demo_logs/
+│           ├── demo_bruteforce_logs.csv
+│           ├── demo_ransomware_logs.csv
+│           ├── demo_exfiltration_logs.csv
+│           └── demo_normal_logs.csv
+├── ml_notebooks/
+│   ├── 01_data_preprocessing.ipynb
+│   ├── 02_train_xgboost_isoforest.ipynb
+│   ├── 03_model_benchmarking.ipynb
+│   └── generate_demo_logs.py
+├── frontend/
+│   ├── __init__.py
+│   ├── app.py
+│   ├── assets/
+│   │   └── styles.css
+│   ├── utils/
+│   │   ├── __init__.py
+│   │   ├── api_client.py
+│   │   ├── session_manager.py
+│   │   ├── pyvis_renderer.py
+│   │   └── plotly_charts.py
+│   └── pages/ 
+│       ├── 01_login.py
+│       ├── 02_dashboard.py
+│       ├── 03_company_builder.py
+│       ├── 04_digital_twin.py
+│       ├── 05_threat_detection.py
+│       ├── 06_attack_simulation.py
+│       ├── 07_ai_copilot.py
+│       ├── 08_what_if_analysis.py
+│       ├── 09_attack_replay.py
+│       └── 10_reports.py
+├── tests/
+│   ├── __init__.py
+│   ├── test_twin_engine.py
+│   ├── test_dynamic_topologies.py
+│   ├── test_ml_detector.py
+│   ├── test_whatif_impact.py
+│   └── test_end_to_end_pipeline.py
+├── twin_playground.py
 ├── pytest.ini
+├── requirements.txt
 ├── requirements_twin.txt
+├── .gitignore
 └── README.md
 ```
 
