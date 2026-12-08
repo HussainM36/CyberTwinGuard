@@ -1,0 +1,82 @@
+{
+  "company_id": "comp_fincorp",
+  "company_name": "FinCorp Enterprise",
+  "nodes": [
+    {
+      "id": "perimeter_firewall",
+      "label": "Perimeter Firewall",
+      "type": "firewall",
+      "tier": 1,
+      "criticality": "HIGH",
+      "is_patched": true,
+      "mfa_enabled": true,
+      "edr_active": true,
+      "vulnerability_score": 0.25,
+      "open_ports": [443],
+      "hourly_loss": 20000,
+      "customers_impacted": 0
+    },
+    {
+      "id": "employee_pc_1",
+      "label": "Employee PC (Accounts)",
+      "type": "endpoint",
+      "tier": 2,
+      "criticality": "LOW",
+      "is_patched": false,
+      "mfa_enabled": false,
+      "edr_active": false,
+      "vulnerability_score": 0.80,
+      "open_ports": [22, 3389, 445],
+      "hourly_loss": 15000,
+      "customers_impacted": 50
+    },
+    {
+      "id": "hr_server",
+      "label": "HR Server",
+      "type": "server",
+      "tier": 3,
+      "criticality": "MEDIUM",
+      "is_patched": true,
+      "mfa_enabled": true,
+      "edr_active": true,
+      "vulnerability_score": 0.45,
+      "open_ports": [443],
+      "hourly_loss": 45000,
+      "customers_impacted": 300
+    },
+    {
+      "id": "finance_server",
+      "label": "Finance Server",
+      "type": "server",
+      "tier": 3,
+      "criticality": "CRITICAL",
+      "is_patched": false,
+      "mfa_enabled": false,
+      "edr_active": false,
+      "vulnerability_score": 0.88,
+      "open_ports": [445, 3389, 1433],
+      "hourly_loss": 75000,
+      "customers_impacted": 1500
+    },
+    {
+      "id": "central_database",
+      "label": "Central Database",
+      "type": "database",
+      "tier": 4,
+      "criticality": "CRITICAL",
+      "is_patched": false,
+      "mfa_enabled": false,
+      "edr_active": true,
+      "vulnerability_score": 0.78,
+      "open_ports": [1433],
+      "hourly_loss": 120000,
+      "customers_impacted": 5000
+    }
+  ],
+  "edges": [
+    { "source": "perimeter_firewall", "target": "employee_pc_1", "protocol": "HTTPS", "port": 443, "firewall_filtered": true },
+    { "source": "employee_pc_1", "target": "hr_server", "protocol": "HTTPS", "port": 443, "firewall_filtered": true },
+    { "source": "employee_pc_1", "target": "finance_server", "protocol": "SMB", "port": 445, "firewall_filtered": false },
+    { "source": "finance_server", "target": "central_database", "protocol": "SQL", "port": 1433, "firewall_filtered": false }
+  ]
+}

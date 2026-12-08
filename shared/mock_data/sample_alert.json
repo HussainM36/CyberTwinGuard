@@ -1,0 +1,10 @@
+{
+  "alert_id": "ALT-001",
+  "timestamp": "09:00",
+  "threat_type": "Brute Force",
+  "mitre_id": "T1110",
+  "mitre_name": "Brute Force",
+  "confidence": 0.95,
+  "severity": "HIGH",
+  "entry_node_id": "employee_pc_1"
+}

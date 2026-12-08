@@ -1,0 +1,10 @@
+{
+  "alert_id": "ALT-202",
+  "timestamp": "11:15",
+  "threat_type": "Ransomware Lateral Encryption",
+  "mitre_id": "T1486",
+  "mitre_name": "Data Encrypted for Impact",
+  "confidence": 0.98,
+  "severity": "CRITICAL",
+  "entry_node_id": "reception_pc"
+}

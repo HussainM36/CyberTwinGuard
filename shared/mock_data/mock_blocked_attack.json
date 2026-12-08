@@ -1,0 +1,10 @@
+{
+  "alert_id": "ALT-303",
+  "timestamp": "14:30",
+  "threat_type": "External Exploit Probe",
+  "mitre_id": "T1190",
+  "mitre_name": "Exploit Public-Facing Application",
+  "confidence": 0.72,
+  "severity": "MEDIUM",
+  "entry_node_id": "perimeter_firewall"
+}

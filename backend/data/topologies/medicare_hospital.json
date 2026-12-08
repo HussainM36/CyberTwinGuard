@@ -1,0 +1,67 @@
+{
+  "company_id": "comp_medicare",
+  "company_name": "MediCare Multispecialty Hospital",
+  "nodes": [
+    {
+      "id": "edge_firewall",
+      "label": "Hospital Edge Firewall",
+      "type": "firewall",
+      "tier": 1,
+      "criticality": "HIGH",
+      "is_patched": true,
+      "mfa_enabled": true,
+      "edr_active": true,
+      "vulnerability_score": 0.22,
+      "open_ports": [443],
+      "hourly_loss": 30000,
+      "customers_impacted": 0
+    },
+    {
+      "id": "reception_pc",
+      "label": "OPD Reception PC",
+      "type": "endpoint",
+      "tier": 2,
+      "criticality": "LOW",
+      "is_patched": false,
+      "mfa_enabled": false,
+      "edr_active": false,
+      "vulnerability_score": 0.85,
+      "open_ports": [445, 3389],
+      "hourly_loss": 10000,
+      "customers_impacted": 120
+    },
+    {
+      "id": "appointment_server",
+      "label": "Patient Portal Server",
+      "type": "server",
+      "tier": 3,
+      "criticality": "HIGH",
+      "is_patched": false,
+      "mfa_enabled": false,
+      "edr_active": false,
+      "vulnerability_score": 0.84,
+      "open_ports": [80, 445],
+      "hourly_loss": 60000,
+      "customers_impacted": 1200
+    },
+    {
+      "id": "ehr_patient_db",
+      "label": "EHR Patient Records DB",
+      "type": "database",
+      "tier": 4,
+      "criticality": "CRITICAL",
+      "is_patched": false,
+      "mfa_enabled": false,
+      "edr_active": false,
+      "vulnerability_score": 0.90,
+      "open_ports": [1433, 445],
+      "hourly_loss": 150000,
+      "customers_impacted": 8500
+    }
+  ],
+  "edges": [
+    { "source": "edge_firewall", "target": "reception_pc", "protocol": "HTTPS", "port": 443, "firewall_filtered": true },
+    { "source": "reception_pc", "target": "appointment_server", "protocol": "SMB", "port": 445, "firewall_filtered": false },
+    { "source": "appointment_server", "target": "ehr_patient_db", "protocol": "SQL", "port": 1433, "firewall_filtered": false }
+  ]
+}

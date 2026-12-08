@@ -1,0 +1,25 @@
+# Virtual Environments
+venv/
+.venv/
+env/
+
+# Python Cache & Test Artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+
+# ML Model Binaries & Large Datasets (Share via Google Drive / DVC if >100MB)
+*.csv
+*.parquet
+ml_notebooks/datasets/
+
+# Environment & Secrets
+.env
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
