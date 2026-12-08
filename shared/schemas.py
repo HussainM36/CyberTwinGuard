@@ -59,5 +59,6 @@ class SimulationResult(BaseModel):
     threat_score: int
     compromised_nodes: List[str]
     at_risk_nodes: List[str]
+    attack_paths: List[str] = []
     node_risk_map: Dict[str, str]
     timeline_steps: List[TimelineStep]
