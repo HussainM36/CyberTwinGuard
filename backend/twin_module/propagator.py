@@ -22,6 +22,16 @@ from backend.twin_module.attack_rules import (
 )
 
 
+def _parse_base_time(start_time: str) -> tuple[datetime, str]:
+    clean = start_time.strip().upper().replace(" AM", "").replace(" PM", "")
+    try:
+        dt = datetime.strptime(clean[:5], "%H:%M")
+        return dt, dt.strftime("%H:%M")
+    except ValueError:
+        dt = datetime.strptime("09:00", "%H:%M")
+        return dt, "09:00"
+
+
 def _format_sim_time(base_dt: datetime, offset_mins: int) -> str:
     return (base_dt + timedelta(minutes=offset_mins)).strftime("%I:%M %p")
 
@@ -38,23 +48,24 @@ def simulate_propagation(
     )
     G = build_nx_graph(company_input)
 
-    entry_id, first_step = activate_digital_twin(G, alert, start_time=start_time)
+    base_dt, normalized_start = _parse_base_time(start_time)
+    entry_id, first_step = activate_digital_twin(G, alert, start_time=normalized_start)
 
-    base_dt = datetime.strptime(start_time, "%H:%M")
     elapsed_mins = 0
     step_counter = 1
     timeline: list[TimelineStep] = [first_step]
     attack_paths: list[str] = []
 
     queue = deque([entry_id])
-    visited = {entry_id}
+    compromised_set = {entry_id}
+    probed_set = {entry_id}
 
     while queue:
         current_node = queue.popleft()
         current_label = G.nodes[current_node]["label"]
 
         for _, neighbor, edge_data in G.out_edges(current_node, data=True):
-            if neighbor in visited:
+            if neighbor in compromised_set:
                 continue
 
             target_data = G.nodes[neighbor]
@@ -64,7 +75,8 @@ def simulate_propagation(
             )
 
             if prob >= COMPROMISE_THRESHOLD:
-                visited.add(neighbor)
+                compromised_set.add(neighbor)
+                probed_set.add(neighbor)
                 queue.append(neighbor)
                 elapsed_mins += DEFAULT_HOP_DELAY_MINS
                 step_counter += 1
@@ -77,6 +89,7 @@ def simulate_propagation(
                     TimelineStep(
                         step=step_counter,
                         time=_format_sim_time(base_dt, elapsed_mins),
+                        source_node_id=current_node,
                         node_id=neighbor,
                         node_label=target_data["label"],
                         status=STATUS_COMPROMISED,
@@ -88,8 +101,8 @@ def simulate_propagation(
                     )
                 )
 
-            elif prob >= AT_RISK_THRESHOLD:
-                visited.add(neighbor)
+            elif prob >= AT_RISK_THRESHOLD and neighbor not in probed_set:
+                probed_set.add(neighbor)
                 elapsed_mins += 2
                 step_counter += 1
 
@@ -101,6 +114,7 @@ def simulate_propagation(
                     TimelineStep(
                         step=step_counter,
                         time=_format_sim_time(base_dt, elapsed_mins),
+                        source_node_id=current_node,
                         node_id=neighbor,
                         node_label=target_data["label"],
                         status=STATUS_AT_RISK,
@@ -112,8 +126,10 @@ def simulate_propagation(
                     )
                 )
 
-            elif edge_data.get("firewall_filtered") or target_data.get("mfa_enabled"):
-                visited.add(neighbor)
+            elif neighbor not in probed_set and (
+                edge_data.get("firewall_filtered") or target_data.get("mfa_enabled")
+            ):
+                probed_set.add(neighbor)
                 elapsed_mins += 1
                 step_counter += 1
 
@@ -127,6 +143,7 @@ def simulate_propagation(
                     TimelineStep(
                         step=step_counter,
                         time=_format_sim_time(base_dt, elapsed_mins),
+                        source_node_id=current_node,
                         node_id=neighbor,
                         node_label=target_data["label"],
                         status=STATUS_BLOCKED,
