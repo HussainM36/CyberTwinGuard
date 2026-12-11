@@ -11,11 +11,25 @@ HOP_MITRE_STAGES = {
     "firewall": ("T1190 — Exploit Public-Facing Application", "Perimeter Firewall Probed"),
 }
 
+# Attack behaviors: non-lateral attacks (DDoS, PortScan) decay rapidly across internal hops
+ATTACK_LATERAL_FACTOR = {
+    "T1498": 0.15,  # Network DoS: impacts availability at entry, does not pivot laterally
+    "T1499": 0.15,  # Endpoint DoS
+    "T1046": 0.45,  # PortScan: probes neighbors (AT_RISK) but rarely compromises deep DBs
+    "T1595": 0.45,  # Active Scanning
+    "T1110": 1.00,  # Brute Force -> Credential Pivot
+    "T1486": 1.15,  # Ransomware -> Aggressive lateral encryption
+    "T1021": 1.10,  # Lateral Movement
+    "T1190": 1.00,  # Public App Exploit
+    "T1041": 1.05,  # Data Exfiltration
+}
+
 
 def compute_spread_probability(
     target_node: dict, edge_data: dict, alert: ThreatAlert
 ) -> float:
-    base_prob = alert.confidence * target_node.get("vulnerability_score", 0.5)
+    lateral_factor = ATTACK_LATERAL_FACTOR.get(alert.mitre_id.upper(), 1.0)
+    base_prob = alert.confidence * target_node.get("vulnerability_score", 0.5) * lateral_factor
 
     protocol = edge_data.get("protocol", "").upper()
     port = edge_data.get("port")
