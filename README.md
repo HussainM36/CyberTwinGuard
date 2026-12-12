@@ -1,12 +1,12 @@
-# CyberTwinGuard 2.0
+# CyberTwinGuard
 **AI-Powered Cyber Digital Twin & Security Copilot Platform**  
 *Predict, Simulate, Explain, and Mitigate Cyber Attacks Before Real-World Damage Occurs.*
 
 ---
 
 ## 1. System Pipeline Overview
-CyberTwinGuard 2.0 operates as a closed-loop, 12-module security intelligence pipeline:
-1. **Logs Input & Threat Detection (XGBoost + Isolation Forest):** Classifies network/system/auth logs and assigns confidence scores.
+CyberTwinGuard operates as a closed-loop, 12-module security intelligence pipeline:
+1. **Logs Input & Threat Detection :** Classifies network/system/auth logs and assigns confidence scores.
 2. **MITRE ATT&CK Mapping:** Enriches detected threats with MITRE Technique IDs (e.g., `T1110`, `T1021`, `T1041`, `T1486`).
 3. **Digital Twin Builder & Activation (NetworkX):** Models the enterprise network as a directed graph and activates the breach entry node.
 4. **Attack Simulation & Animation (Weighted BFS + PyVis):** Simulates hop-by-hop lateral movement (`SAFE` Green → `AT_RISK` Orange → `COMPROMISED` Red).
@@ -146,8 +146,6 @@ CyberTwinGuard-2.0/
 
 ### A. Clone & Set Up Virtual Environment
 ```bash
-git clone [https://github.com/HussainM36/CyberTwinGuard-2.0.git](https://github.com/HussainM36/CyberTwinGuard-2.0.git)
-cd CyberTwinGuard-2.0
 
 python -m venv venv
 # Windows PowerShell:
@@ -174,8 +172,8 @@ streamlit run twin_playground.py
 
 All modules communicate strictly through the Pydantic schemas defined in `shared/schemas.py`.
 
-### Contract 1: Member 1 (ML Engine) → Member 2 (Digital Twin)
-Member 1's detector/MITRE mapper must output a dictionary matching `ThreatAlert`:
+### Contract 1: Clarice (ML Engine) → Hussain (Digital Twin)
+Clarice's detector/MITRE mapper must output a dictionary matching `ThreatAlert`:
 ```json
 {
   "alert_id": "ALT-001",
@@ -189,7 +187,7 @@ Member 1's detector/MITRE mapper must output a dictionary matching `ThreatAlert`
 }
 ```
 
-### Contract 2: Calling the Digital Twin Engine (For Member 3 & Member 4)
+### Contract 2: Calling the Digital Twin Engine (For Ananya & Prinson)
 Do not import internal graph files directly. Always call the facade functions in `backend/twin_module/twin_service.py`:
 
 ```python
