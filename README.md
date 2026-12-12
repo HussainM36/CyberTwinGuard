@@ -1,71 +1,133 @@
-# CyberTwinGuard 2.0
-**AI-Powered Cyber Digital Twin & Security Copilot Platform**  
-*Predict, Simulate, Explain, and Mitigate Cyber Attacks Before Real-World Damage Occurs.*
+CyberTwinGuard
+AI-Powered Cyber Digital Twin & Security Copilot Platform
+Predict, Simulate, Explain, and Mitigate Cyber Attacks Before Real-World Damage Occurs.
 
----
+1. System Pipeline Overview
+CyberTwinGuard operates as a closed-loop, 12-module security intelligence pipeline:
 
-## 1. System Pipeline Overview
-CyberTwinGuard 2.0 operates as a closed-loop, 12-module security intelligence pipeline:
-1. **Logs Input & Threat Detection (XGBoost + Isolation Forest):** Classifies network/system/auth logs and assigns confidence scores.
-2. **MITRE ATT&CK Mapping:** Enriches detected threats with MITRE Technique IDs (e.g., `T1110`, `T1021`, `T1041`, `T1486`).
-3. **Digital Twin Builder & Activation (NetworkX):** Models the enterprise network as a directed graph and activates the breach entry node.
-4. **Attack Simulation & Animation (Weighted BFS + PyVis):** Simulates hop-by-hop lateral movement (`SAFE` Green → `AT_RISK` Orange → `COMPROMISED` Red).
-5. **Business Impact & AI CFO Mode:** Quantifies downtime, impacted customers, and financial loss in ₹.
-6. **AI Security Copilot (Ollama + Llama 3):** Generates plain-English incident narratives and answers analyst Q&A locally.
-7. **What-If Analysis & Mitigation Recommender:** Clones the Digital Twin, applies patches/MFA/isolation, and re-simulates to prove risk reduction.
-8. **Cyber CCTV Replay & PDF Reports:** Provides step-by-step timeline playback and downloadable executive PDF incident reports.
+Logs Input & Threat Detection : Classifies network/system/auth logs and assigns confidence scores.
+MITRE ATT&CK Mapping: Enriches detected threats with MITRE Technique IDs (e.g., T1110, T1021, T1041, T1486).
+Digital Twin Builder & Activation (NetworkX): Models the enterprise network as a directed graph and activates the breach entry node.
+Attack Simulation & Animation (Weighted BFS + PyVis): Simulates hop-by-hop lateral movement (SAFE Green → AT_RISK Orange → COMPROMISED Red).
+Business Impact & AI CFO Mode: Quantifies downtime, impacted customers, and financial loss in ₹.
+AI Security Copilot (Ollama + Llama 3): Generates plain-English incident narratives and answers analyst Q&A locally.
+What-If Analysis & Mitigation Recommender: Clones the Digital Twin, applies patches/MFA/isolation, and re-simulates to prove risk reduction.
+Cyber CCTV Replay & PDF Reports: Provides step-by-step timeline playback and downloadable executive PDF incident reports.
+2. Team Ownership & Git Branching Strategy
+Every member works on an isolated feature branch and merges into dev every Sunday. Never push directly to main.
 
----
-
-## 2. Team Ownership & Git Branching Strategy
-
-Every member works on an isolated feature branch and merges into `dev` every Sunday. **Never push directly to `main`.**
-
-| Member | Role & Owned Modules | Owned Directories | Git Branch |
-| :--- | :--- | :--- | :--- |
-| **Member 1** | AI/ML Threat Detection, MITRE Mapper & Ollama Llama 3 Copilot | `backend/ml_module/`, `ml_notebooks/` | `feat/ml-copilot` |
-| **Member 2 (Hussain)** | Digital Twin Graph Builder, Twin Activation & BFS Propagation Engine | `backend/twin_module/`, `backend/data/topologies/` | `feat/twin-propagation` |
-| **Member 3** | Business Impact (CFO Mode), Mitigation Recommender, What-If Engine & PDF Report | `backend/impact_module/` | `feat/whatif-report` |
-| **Member 4** | FastAPI Endpoints, MongoDB Persistence, Streamlit UI (10 Pages), PyVis & CCTV Replay | `backend/main.py`, `backend/database.py`, `frontend/` | `feat/ui-replay-db` |
-
----
-
-## 3. Repository Structure
-
-```text
+Member	Role & Owned Modules	Owned Directories	Git Branch
+Clarice	AI/ML Threat Detection, MITRE Mapper & Ollama Llama 3 Copilot	backend/ml_module/, ml_notebooks/	feat/ml-copilot
+Hussain	Digital Twin Graph Builder, Twin Activation & BFS Propagation Engine	backend/twin_module/, backend/data/topologies/	feat/twin-propagation
+Ananya	Business Impact (CFO Mode), Mitigation Recommender, What-If Engine	backend/impact_module/	feat/whatif-report
+Prinson	PDF report generation, PyVis & CCTV Replay, Documentation	backend/main.py, backend/database.py, frontend/	feat/ui-replay-db
+3. Repository Structure
 CyberTwinGuard-2.0/
-├── shared/
-│   ├── schemas.py               # [LOCKED] Master Pydantic contracts (Do not edit without team sync)
-│   ├── utils.py                 # Unified slugify_id() helper
-│   └── mock_data/               # Sample JSON payloads for offline parallel development
+├── shared/ #common for all
+│   ├── __init__.py
+│   ├── schemas.py
+│   ├── utils.py
+│   └── mock_data/
+│       ├── sample_company.json
+│       ├── sample_alert.json
+│       ├── mock_bruteforce.json
+│       ├── mock_ransomware.json
+│       ├── mock_sqli_exfil.json
+│       ├── mock_blocked_attack.json
+│       ├── sample_simulation.json
+│       └── sample_whatif.json
 ├── backend/
-│   ├── data/
-│   │   └── topologies/          # Preset enterprise networks (fincorp_enterprise, medicare_hospital)
-│   ├── twin_module/             # [COMPLETE] Digital Twin activation & weighted BFS propagation
+│   ├── __init__.py
+│   ├── main.py
+│   ├── config.py
+│   ├── database.py
+│   ├── routers/
+│   │   ├── __init__.py
+│   │   ├── auth_router.py
+│   │   ├── company_router.py
+│   │   ├── detection_router.py
+│   │   ├── simulation_router.py
+│   │   ├── whatif_router.py
+│   │   ├── copilot_router.py
+│   │   └── report_router.py
+│   ├── ml_module/ #Clarice
+│   │   ├── __init__.py
+│   │   ├── detector.py
+│   │   ├── log_adapter.py
+│   │   ├── mitre_mapper.py
+│   │   ├── copilot_llm.py
+│   │   ├── mitre_mapping.json
+│   │   └── saved_models/
+│   │       ├── xgb_model.pkl
+│   │       ├── iso_model.pkl
+│   │       ├── scaler.pkl
+│   │       └── label_encoder.pkl
+│   ├── twin_module/ #Hussain
+│   │   ├── __init__.py
 │   │   ├── config.py
 │   │   ├── graph_builder.py
 │   │   ├── activator.py
 │   │   ├── attack_rules.py
 │   │   ├── propagator.py
-│   │   └── twin_service.py      # Public entry points for Member 3 & Member 4
-│   ├── ml_module/               # Member 1 workspace
-│   └── impact_module/           # Member 3 workspace
-├── frontend/                    # Member 4 workspace
-├── tests/                       # Automated pytest suite
-├── twin_playground.py           # Standalone Streamlit visual sandbox for Digital Twin testing
+│   │   └── twin_service.py
+│   ├── impact_module/ #Ananya & prinson
+│   │   ├── __init__.py
+│   │   ├── asset_valuations.json
+│   │   ├── cfo_calculator.py
+│   │   ├── recommender.py
+│   │   ├── whatif_engine.py
+│   │   └── pdf_reporter.py
+│   └── data/
+│       ├── topologies/
+│       │   ├── fincorp_enterprise.json
+│       │   ├── medicare_hospital.json
+│       │   └── shopkart_ecommerce.json
+│       └── demo_logs/
+│           ├── demo_bruteforce_logs.csv
+│           ├── demo_ransomware_logs.csv
+│           ├── demo_exfiltration_logs.csv
+│           └── demo_normal_logs.csv
+├── ml_notebooks/
+│   ├── 01_data_preprocessing.ipynb
+│   ├── 02_train_xgboost_isoforest.ipynb
+│   ├── 03_model_benchmarking.ipynb
+│   └── generate_demo_logs.py
+├── frontend/
+│   ├── __init__.py
+│   ├── app.py
+│   ├── assets/
+│   │   └── styles.css
+│   ├── utils/
+│   │   ├── __init__.py
+│   │   ├── api_client.py
+│   │   ├── session_manager.py
+│   │   ├── pyvis_renderer.py
+│   │   └── plotly_charts.py
+│   └── pages/ 
+│       ├── 01_login.py
+│       ├── 02_dashboard.py
+│       ├── 03_company_builder.py
+│       ├── 04_digital_twin.py
+│       ├── 05_threat_detection.py
+│       ├── 06_attack_simulation.py
+│       ├── 07_ai_copilot.py
+│       ├── 08_what_if_analysis.py
+│       ├── 09_attack_replay.py
+│       └── 10_reports.py
+├── tests/
+│   ├── __init__.py
+│   ├── test_twin_engine.py
+│   ├── test_dynamic_topologies.py
+│   ├── test_ml_detector.py
+│   ├── test_whatif_impact.py
+│   └── test_end_to_end_pipeline.py
+├── twin_playground.py
 ├── pytest.ini
+├── requirements.txt
 ├── requirements_twin.txt
+├── .gitignore
 └── README.md
-```
-
----
-
-## 4. Quick Start & Local Setup
-
-### A. Clone & Set Up Virtual Environment
-```bash
-git clone [https://github.com/HussainM36/CyberTwinGuard-2.0.git](https://github.com/HussainM36/CyberTwinGuard-2.0.git)
-cd CyberTwinGuard-2.0
+4. Quick Start & Local Setup
 
 python -m venv venv
 # Windows PowerShell:
@@ -74,27 +136,16 @@ python -m venv venv
 source venv/bin/activate
 
 pip install -r requirements_twin.txt
-```
-
-### B. Verify Digital Twin Engine (Automated Tests)
-```bash
+B. Verify Digital Twin Engine (Automated Tests)
 pytest -v
-```
-
-### C. Launch Interactive Visual Sandbox
-```bash
+C. Launch Interactive Visual Sandbox
 streamlit run twin_playground.py
-```
+5. Integration Contracts (How Modules Connect)
+All modules communicate strictly through the Pydantic schemas defined in shared/schemas.py.
 
----
+Contract 1: Clarice (ML Engine) → Hussain (Digital Twin)
+Clarice's detector/MITRE mapper must output a dictionary matching ThreatAlert:
 
-## 5. Integration Contracts (How Modules Connect)
-
-All modules communicate strictly through the Pydantic schemas defined in `shared/schemas.py`.
-
-### Contract 1: Member 1 (ML Engine) → Member 2 (Digital Twin)
-Member 1's detector/MITRE mapper must output a dictionary matching `ThreatAlert`:
-```json
 {
   "alert_id": "ALT-001",
   "timestamp": "09:00",
@@ -105,12 +156,9 @@ Member 1's detector/MITRE mapper must output a dictionary matching `ThreatAlert`
   "severity": "HIGH",
   "entry_node_id": "employee_pc_1"
 }
-```
+Contract 2: Calling the Digital Twin Engine (For Ananya & Prinson)
+Do not import internal graph files directly. Always call the facade functions in backend/twin_module/twin_service.py:
 
-### Contract 2: Calling the Digital Twin Engine (For Member 3 & Member 4)
-Do not import internal graph files directly. Always call the facade functions in `backend/twin_module/twin_service.py`:
-
-```python
 from backend.twin_module.twin_service import (
     list_preset_topologies,
     load_preset_topology,
@@ -134,14 +182,4 @@ after_result = resimulate_with_mitigations(
         {"node_id": "finance_server", "action": "ENABLE_MFA"},
     ],
 )
-```
-Supported mitigation actions: `"PATCH"`, `"ENABLE_MFA"`, `"ENABLE_EDR"`, `"ISOLATE"`.
-
----
-
-## 6. Five Golden Rules to Prevent Integration Bugs
-1. **Always Normalize IDs:** Pass all device/node names through `shared.utils.slugify_id()` (`"Finance Server"` → `"finance_server"`).
-2. **Keep `backend/` Framework-Free:** Never import `streamlit` inside `backend/`. Backend functions must accept and return pure Python dicts or Pydantic models.
-3. **Use `graph_snapshot` for Animations:** Member 4 should render `step["graph_snapshot"]` from `timeline_steps` directly in PyVis rather than recalculating node colors in the UI.
-4. **Strip MongoDB `_id`:** Always project `{"_id": 0}` in PyMongo queries so FastAPI never throws `ObjectId` JSON serialization errors.
-5. **Run `pytest -v` Before Merging:** Every pull request into `dev` must pass all existing tests.
+Supported mitigation actions: "PATCH", "ENABLE_MFA", "ENABLE_EDR", "ISOLATE".
