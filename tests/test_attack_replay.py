@@ -5,8 +5,20 @@ from pathlib import Path
 import pytest
 
 from backend.twin_module.config import COLOR_MAP
-from backend.twin_module.twin_service import load_preset_topology, run_twin_simulation
-from frontend.utils.pyvis_renderer import compute_layout, render_frame
+from backend.twin_module.twin_service import (
+    list_preset_topologies,
+    load_preset_topology,
+    run_twin_simulation,
+)
+from frontend.utils.pyvis_renderer import (
+    COLUMN_GAP_PX,
+    ROW_GAP_PX,
+    assign_tiers,
+    compute_layout,
+    render_frame,
+    tier_caption,
+    wrap_label,
+)
 from frontend.utils.replay_frames import build_frames
 
 MOCK_DIR = Path(__file__).resolve().parent.parent / "shared" / "mock_data"
@@ -78,9 +90,73 @@ def test_steps_are_sorted_and_hops_follow_source_chain():
     assert frames[0]["mitre_name"] == "Brute Force"
 
 
+PRESETS = list_preset_topologies()
+
+
 def test_layout_is_deterministic():
     company = load_preset_topology("fincorp_enterprise")
     assert compute_layout(company) == compute_layout(company.model_dump())
+
+
+@pytest.mark.parametrize("preset", PRESETS)
+def test_layered_layout_columns_follow_tiers_with_min_spacing(preset):
+    company = load_preset_topology(preset).model_dump()
+    pos = compute_layout(company)
+    tiers = assign_tiers(company)
+
+    assert set(pos) == {n["id"] for n in company["nodes"]}
+    assert tiers == {n["id"]: n["tier"] for n in company["nodes"]}  # uses the topology's tier
+    assert len(set(pos.values())) == len(pos)  # no two nodes share a spot
+
+    # x is shared within a tier and increases with tier, >= 180 px apart
+    column_x = {}
+    for nid, (x, _) in pos.items():
+        assert column_x.setdefault(tiers[nid], x) == x
+    xs = [column_x[t] for t in sorted(column_x)]
+    assert all(b - a >= 180 for a, b in zip(xs, xs[1:]))
+
+    # rows within a column are >= 110 px apart and centred on y = 0
+    for tier in column_x:
+        ys = sorted(y for nid, (_, y) in pos.items() if tiers[nid] == tier)
+        assert all(b - a >= 110 for a, b in zip(ys, ys[1:]))
+        assert abs(sum(ys)) < 1e-9
+    assert COLUMN_GAP_PX >= 180 and ROW_GAP_PX >= 110
+
+
+def test_tier_fallback_uses_bfs_from_entry_point():
+    company = load_preset_topology("fincorp_enterprise").model_dump()
+    for node in company["nodes"]:
+        del node["tier"]
+    tiers = assign_tiers(company)
+    assert tiers["perimeter_firewall"] == 1
+    assert tiers["employee_pc_1"] == tiers["employee_pc_2"] == 2
+    assert tiers["finance_server"] == tiers["active_directory"] == 3
+    assert tiers["central_database"] == 4
+    assert tiers["backup_vault"] == 5
+    assert len(set(compute_layout(company).values())) == len(company["nodes"])
+
+
+def test_wrap_label():
+    assert wrap_label("HR & Payroll Server") == "HR & Payroll\nServer"
+    assert wrap_label("Core Finance Server") == "Core Finance\nServer"
+    assert wrap_label("Backup") == "Backup"
+    assert wrap_label("supercalifragilistic") == "supercalifragilistic"  # no space: leave it
+
+
+@pytest.mark.parametrize("preset", PRESETS)
+def test_render_every_preset(preset):
+    company = load_preset_topology(preset).model_dump()
+    sim = run_twin_simulation(preset, json.loads((MOCK_DIR / "sample_alert.json").read_text(encoding="utf-8")))
+    frames = build_frames(sim)
+    positions = compute_layout(company)
+    pages = [render_frame(company, f, positions) for f in frames]
+    for page in pages:
+        assert '"enabled": false' in page  # physics off
+        assert '"type": "curvedCW"' in page
+        assert json.dumps(tier_caption(1)) in page  # PyVis JSON-escapes the "·"
+        for nid, (x, y) in positions.items():
+            assert f'"id": "{nid}"' in page
+            assert f'"x": {x}, "y": {y}' in page or (f'"x": {x}' in page and f'"y": {y}' in page)
 
 
 def test_render_frame_fixed_positions_physics_off_and_state_colours():
