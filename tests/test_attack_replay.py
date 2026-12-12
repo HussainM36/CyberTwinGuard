@@ -4,7 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from backend.twin_module.twin_service import run_twin_simulation
+from backend.twin_module.config import COLOR_MAP
+from backend.twin_module.twin_service import load_preset_topology, run_twin_simulation
+from frontend.utils.pyvis_renderer import compute_layout, render_frame
 from frontend.utils.replay_frames import build_frames
 
 MOCK_DIR = Path(__file__).resolve().parent.parent / "shared" / "mock_data"
@@ -63,10 +65,39 @@ def test_steps_are_sorted_and_hops_follow_source_chain():
     frames = build_frames(shuffled)
     assert frames == build_frames(sim)
     hops = {f["node_id"]: f["hop"] for f in frames}
-    assert hops == {
+    expected = {
         "employee_pc_1": 0,
         "hr_server": 1,
         "finance_server": 1,
         "central_database": 2,
         "backup_vault": 3,
     }
+    assert hops == expected
+    assert frames[-1]["node_hops"] == expected
+    assert frames[0]["mitre_id"] == "T1110"
+    assert frames[0]["mitre_name"] == "Brute Force"
+
+
+def test_layout_is_deterministic():
+    company = load_preset_topology("fincorp_enterprise")
+    assert compute_layout(company) == compute_layout(company.model_dump())
+
+
+def test_render_frame_fixed_positions_physics_off_and_state_colours():
+    company = load_preset_topology("fincorp_enterprise").model_dump()
+    frames = build_frames(_simulate("sample_alert.json"))
+    positions = compute_layout(company)
+
+    first = render_frame(company, frames[0], positions)
+    last = render_frame(company, frames[-1], positions)
+
+    assert '"enabled": false' in first  # vis-network physics off
+    for node in company["nodes"]:
+        assert f'"id": "{node["id"]}"' in last
+        x, y = positions[node["id"]]
+        assert f'"x": {x}' in first and f'"x": {x}' in last
+    assert COLOR_MAP["COMPROMISED"] in last
+    assert COLOR_MAP["BLOCKED"] in last
+    assert "Hop: 2" in last  # central_database tooltip
+    for colour in COLOR_MAP.values():  # legend shows all four states
+        assert colour in first
