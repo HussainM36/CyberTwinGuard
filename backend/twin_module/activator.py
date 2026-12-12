@@ -18,6 +18,9 @@ def take_graph_snapshot(G: nx.DiGraph) -> dict[str, dict[str, str]]:
 def activate_digital_twin(
     G: nx.DiGraph, alert: ThreatAlert, start_time: str = "09:00"
 ) -> tuple[str, TimelineStep]:
+    if G.number_of_nodes() == 0:
+        raise ValueError("Cannot activate Digital Twin: company topology contains 0 nodes.")
+
     candidate_id = slugify_id(alert.entry_node_id)
 
     if candidate_id in G.nodes:
@@ -31,7 +34,11 @@ def activate_digital_twin(
         if endpoints:
             entry_id = max(endpoints, key=lambda item: item[1])[0]
         else:
-            entry_id = list(G.nodes)[0]
+            all_nodes = [
+                (nid, d.get("vulnerability_score", 0.5))
+                for nid, d in G.nodes(data=True)
+            ]
+            entry_id = max(all_nodes, key=lambda item: item[1])[0]
 
     G.nodes[entry_id]["status"] = STATUS_COMPROMISED
     G.nodes[entry_id]["color"] = COLOR_MAP[STATUS_COMPROMISED]

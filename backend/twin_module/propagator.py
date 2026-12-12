@@ -8,6 +8,7 @@ from backend.twin_module.config import (
     STATUS_SAFE,
     STATUS_AT_RISK,
     STATUS_COMPROMISED,
+    STATUS_BLOCKED,
     COLOR_MAP,
     COMPROMISE_THRESHOLD,
     AT_RISK_THRESHOLD,
@@ -19,6 +20,16 @@ from backend.twin_module.attack_rules import (
     compute_spread_probability,
     get_hop_mitre_details,
 )
+
+
+def _parse_base_time(start_time: str) -> tuple[datetime, str]:
+    clean = start_time.strip().upper().replace(" AM", "").replace(" PM", "")
+    try:
+        dt = datetime.strptime(clean[:5], "%H:%M")
+        return dt, dt.strftime("%H:%M")
+    except ValueError:
+        dt = datetime.strptime("09:00", "%H:%M")
+        return dt, "09:00"
 
 
 def _format_sim_time(base_dt: datetime, offset_mins: int) -> str:
@@ -37,21 +48,24 @@ def simulate_propagation(
     )
     G = build_nx_graph(company_input)
 
-    entry_id, first_step = activate_digital_twin(G, alert, start_time=start_time)
+    base_dt, normalized_start = _parse_base_time(start_time)
+    entry_id, first_step = activate_digital_twin(G, alert, start_time=normalized_start)
 
-    base_dt = datetime.strptime(start_time, "%H:%M")
     elapsed_mins = 0
     step_counter = 1
     timeline: list[TimelineStep] = [first_step]
+    attack_paths: list[str] = []
 
     queue = deque([entry_id])
-    visited = {entry_id}
+    compromised_set = {entry_id}
+    probed_set = {entry_id}
 
     while queue:
         current_node = queue.popleft()
+        current_label = G.nodes[current_node]["label"]
 
         for _, neighbor, edge_data in G.out_edges(current_node, data=True):
-            if neighbor in visited:
+            if neighbor in compromised_set:
                 continue
 
             target_data = G.nodes[neighbor]
@@ -61,18 +75,21 @@ def simulate_propagation(
             )
 
             if prob >= COMPROMISE_THRESHOLD:
-                visited.add(neighbor)
+                compromised_set.add(neighbor)
+                probed_set.add(neighbor)
                 queue.append(neighbor)
                 elapsed_mins += DEFAULT_HOP_DELAY_MINS
                 step_counter += 1
 
                 G.nodes[neighbor]["status"] = STATUS_COMPROMISED
                 G.nodes[neighbor]["color"] = COLOR_MAP[STATUS_COMPROMISED]
+                attack_paths.append(f"{current_label} -> {target_data['label']}")
 
                 timeline.append(
                     TimelineStep(
                         step=step_counter,
                         time=_format_sim_time(base_dt, elapsed_mins),
+                        source_node_id=current_node,
                         node_id=neighbor,
                         node_label=target_data["label"],
                         status=STATUS_COMPROMISED,
@@ -84,18 +101,20 @@ def simulate_propagation(
                     )
                 )
 
-            elif prob >= AT_RISK_THRESHOLD:
-                visited.add(neighbor)
+            elif prob >= AT_RISK_THRESHOLD and neighbor not in probed_set:
+                probed_set.add(neighbor)
                 elapsed_mins += 2
                 step_counter += 1
 
                 G.nodes[neighbor]["status"] = STATUS_AT_RISK
                 G.nodes[neighbor]["color"] = COLOR_MAP[STATUS_AT_RISK]
+                attack_paths.append(f"{current_label} -> {target_data['label']} (At Risk)")
 
                 timeline.append(
                     TimelineStep(
                         step=step_counter,
                         time=_format_sim_time(base_dt, elapsed_mins),
+                        source_node_id=current_node,
                         node_id=neighbor,
                         node_label=target_data["label"],
                         status=STATUS_AT_RISK,
@@ -104,6 +123,35 @@ def simulate_propagation(
                         mitre_technique=mitre_tech,
                         spread_probability=prob,
                         graph_snapshot=take_graph_snapshot(G),
+                    )
+                )
+
+            elif neighbor not in probed_set and (
+                edge_data.get("firewall_filtered") or target_data.get("mfa_enabled")
+            ):
+                probed_set.add(neighbor)
+                elapsed_mins += 1
+                step_counter += 1
+
+                snapshot = take_graph_snapshot(G)
+                snapshot[neighbor] = {
+                    "status": STATUS_BLOCKED,
+                    "color": COLOR_MAP[STATUS_BLOCKED],
+                }
+
+                timeline.append(
+                    TimelineStep(
+                        step=step_counter,
+                        time=_format_sim_time(base_dt, elapsed_mins),
+                        source_node_id=current_node,
+                        node_id=neighbor,
+                        node_label=target_data["label"],
+                        status=STATUS_BLOCKED,
+                        color=COLOR_MAP[STATUS_BLOCKED],
+                        action=f"Attack Blocked — Firewall/MFA Defended {target_data['label']}",
+                        mitre_technique=mitre_tech,
+                        spread_probability=prob,
+                        graph_snapshot=snapshot,
                     )
                 )
 
@@ -135,6 +183,7 @@ def simulate_propagation(
         threat_score=threat_score,
         compromised_nodes=compromised_nodes,
         at_risk_nodes=at_risk_nodes,
+        attack_paths=attack_paths,
         node_risk_map=node_risk_map,
         timeline_steps=timeline,
     )
