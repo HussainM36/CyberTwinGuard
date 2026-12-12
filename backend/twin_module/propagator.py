@@ -71,8 +71,8 @@ def simulate_propagation(
             target_data = G.nodes[neighbor]
             prob = compute_spread_probability(target_data, edge_data, alert)
             mitre_tech, action_desc = get_hop_mitre_details(
-                target_data, edge_data.get("protocol", "TCP")
-            )
+    target_data, edge_data.get("protocol", "TCP"), alert.mitre_id
+)
 
             if prob >= COMPROMISE_THRESHOLD:
                 compromised_set.add(neighbor)

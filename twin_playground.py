@@ -676,15 +676,28 @@ else:
         node_ids = [n["id"] for n in base_company["nodes"]]
         entry_node = st.selectbox("Breach Entry Node:", node_ids, index=min(1, len(node_ids) - 1))
         threat_type = st.selectbox(
-            "Attack Type:",
-            ["Brute Force", "Ransomware Lateral Encryption", "Remote Code Execution", "SQL Injection Exfiltration"],
-        )
+    "Attack Type (Standard & 2026 Real-Time):",
+    [
+        "[Standard] Brute Force",
+        "[Standard] Ransomware Lateral Encryption",
+        "[Standard] Remote Code Execution",
+        "[Standard] SQL Injection Exfiltration",
+        "[2026] AiTM MFA Session Hijack",
+        "[2026] Edge / VPN Zero-Day Exploit",
+        "[2026] Defense Impairment (LotL / EDR Bypass)",
+        "[2026] Shadow API & Cloud Token Hijack",
+    ],
+)
         mitre_lookup = {
-            "Brute Force": ("T1110", "Brute Force"),
-            "Ransomware Lateral Encryption": ("T1486", "Data Encrypted for Impact"),
-            "Remote Code Execution": ("T1190", "Exploit Public-Facing Application"),
-            "SQL Injection Exfiltration": ("T1041", "Exfiltration Over C2 Channel"),
-        }
+    "[Standard] Brute Force": ("T1110", "Brute Force"),
+    "[Standard] Ransomware Lateral Encryption": ("T1486", "Data Encrypted for Impact"),
+    "[Standard] Remote Code Execution": ("T1190", "Exploit Public-Facing Application"),
+    "[Standard] SQL Injection Exfiltration": ("T1041", "Exfiltration Over C2 Channel"),
+    "[2026] AiTM MFA Session Hijack": ("T1557", "Adversary-in-the-Middle"),
+    "[2026] Edge / VPN Zero-Day Exploit": ("T1068", "Exploitation for Privilege Escalation"),
+    "[2026] Defense Impairment (LotL / EDR Bypass)": ("T1685", "Disable or Modify Tools"),
+    "[2026] Shadow API & Cloud Token Hijack": ("T1078.004", "Cloud Accounts"),
+}
         mitre_id, mitre_name = mitre_lookup[threat_type]
         confidence = st.slider("ML Detection Confidence:", min_value=0.30, max_value=1.00, value=0.95, step=0.01)
         start_time = st.text_input("Attack Start Time (HH:MM):", value="09:00")
