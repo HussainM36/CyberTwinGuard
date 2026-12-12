@@ -20,6 +20,7 @@ from frontend.utils.pyvis_renderer import (
     wrap_label,
 )
 from frontend.utils.replay_frames import build_frames
+from frontend.utils.replay_setup import default_entry_node, with_entry_node
 
 MOCK_DIR = Path(__file__).resolve().parent.parent / "shared" / "mock_data"
 
@@ -177,3 +178,29 @@ def test_render_frame_fixed_positions_physics_off_and_state_colours():
     assert "Hop: 2" in last  # central_database tooltip
     for colour in COLOR_MAP.values():  # legend shows all four states
         assert colour in first
+
+
+BRUTE_FORCE = "sample_alert.json"  # mock_bruteforce.json is empty; same T1110 alert
+
+
+@pytest.mark.parametrize("preset", PRESETS)
+def test_default_entry_node_gives_multi_step_replay(preset):
+    alert = json.loads((MOCK_DIR / BRUTE_FORCE).read_text(encoding="utf-8"))
+    original = dict(alert)
+    company = load_preset_topology(preset)
+    entry, _ = default_entry_node(company, alert)
+
+    sim = run_twin_simulation(preset, with_entry_node(alert, entry))
+
+    assert entry in {n.id for n in company.nodes}
+    assert sim["timeline_steps"][0]["node_id"] == entry
+    assert len(sim["timeline_steps"]) > 1
+    assert alert == original  # the loaded alert is not modified
+
+
+def test_default_entry_node_prefers_alert_then_outer_endpoint():
+    alert = json.loads((MOCK_DIR / BRUTE_FORCE).read_text(encoding="utf-8"))
+    assert default_entry_node(load_preset_topology("fincorp_enterprise"), alert) == ("employee_pc_1", True)
+    assert default_entry_node(load_preset_topology("medicare_hospital"), alert) == ("reception_pc", False)
+    # shopkart has no endpoints: first non-firewall node in tiers 1-2
+    assert default_entry_node(load_preset_topology("shopkart_ecommerce"), alert) == ("public_web_app", False)

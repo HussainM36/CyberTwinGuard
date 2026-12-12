@@ -22,6 +22,7 @@ from backend.twin_module.twin_service import (
 )
 from frontend.utils.pyvis_renderer import STATE_LABELS, compute_layout, render_frame
 from frontend.utils.replay_frames import build_frames
+from frontend.utils.replay_setup import default_entry_node, with_entry_node
 
 MOCK_DIR = ROOT / "shared" / "mock_data"
 PLAY_INTERVAL_S = 1.0
@@ -99,15 +100,35 @@ with st.container(horizontal=True, vertical_alignment="bottom"):
         format_func=lambda f: f"{alerts[f]['threat_type']} ({alerts[f]['mitre_id']}) - {f}",
         key="alert_file",
     )
+    company = load_preset_topology(company_id).model_dump()
+    alert = alerts[alert_file]
+    node_labels = {n["id"]: n["label"] for n in company["nodes"]}
+    default_entry, alert_entry_found = default_entry_node(company, alert)
+    entry_node = st.selectbox(
+        "Entry node",
+        list(node_labels),
+        index=list(node_labels).index(default_entry),
+        format_func=lambda nid: f"{node_labels[nid]} ({nid})",
+        key=f"entry_node__{company_id}__{alert_file}",  # per scenario, so the default re-applies
+        help=(
+            "Defaults to the alert's entry node if it exists in this company, otherwise to the "
+            "first access-tier endpoint (or the first non-firewall node in tiers 1-2)."
+            + (
+                ""
+                if alert_entry_found
+                else f" This alert's entry node `{alert['entry_node_id']}` isn't in this company."
+            )
+        ),
+    )
     run_clicked = st.button("Run simulation", type="primary", icon=":material/play_circle:")
 
 if run_clicked:
-    company = load_preset_topology(company_id).model_dump()
-    sim = run_twin_simulation(company_id, alerts[alert_file])
+    sim = run_twin_simulation(company_id, with_entry_node(alert, entry_node))
     frames = build_frames(sim)
     st.session_state.replay = {
         "company_id": company_id,
         "alert_file": alert_file,
+        "entry_node": entry_node,
         "company": company,
         "sim": sim,
         "frames": frames,
@@ -125,8 +146,8 @@ if replay is None:
 sim = replay["sim"]
 final = replay["frames"][-1]
 st.caption(
-    f"Showing **{replay['company_id']}** with **{replay['alert_file']}** "
-    f"({sim['sim_id']}, {len(replay['frames'])} steps)"
+    f"Showing **{replay['company_id']}** with **{replay['alert_file']}**, "
+    f"entering at **{replay['entry_node']}** ({sim['sim_id']}, {len(replay['frames'])} steps)"
 )
 with st.grid(4):
     st.metric("Compromised", len(sim["compromised_nodes"]), border=True)

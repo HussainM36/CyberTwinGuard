@@ -17,7 +17,7 @@ from backend.twin_module.config import COLOR_MAP, STATUS_SAFE
 COLUMN_GAP_PX = 200  # >= 180 px between tiers
 ROW_GAP_PX = 120  # >= 110 px between nodes in a tier
 TIER_LABEL_OFFSET_PX = 85  # tier captions sit this far above the top row
-TIER_NAMES = {1: "Edge", 2: "DMZ", 3: "Internal", 4: "Core"}
+TIER_NAMES = {1: "Edge", 2: "Access", 3: "Internal", 4: "Core"}
 LABEL_WRAP_CHARS = 14
 STATE_LABELS = {
     "SAFE": "Safe",
