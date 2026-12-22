@@ -1,0 +1,14 @@
+                precision    recall  f1-score   support
+
+        Normal     0.9995    0.9996    0.9996     65033
+Insider threat     0.6456    0.6296    0.6375        81
+
+      accuracy                         0.9991     65114
+     macro avg     0.8226    0.8146    0.8185     65114
+  weighted avg     0.9991    0.9991    0.9991     65114
+
+PR-AUC : 0.7039
+ROC-AUC: 0.9954
+
+Flag top 1% riskiest user-days (651 days): 74/81 malicious days found (91.4%), 13/13 insider users caught (100.0%)
+Flag top 5% riskiest user-days (3255 days): 79/81 malicious days found (97.5%), 13/13 insider users caught (100.0%)

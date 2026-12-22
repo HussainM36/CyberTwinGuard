@@ -1,0 +1,13 @@
+                precision    recall  f1-score   support
+
+        Benign     0.9991    0.9983    0.9987      9991
+        Botnet     0.9848    0.9923    0.9885       391
+   Brute Force     0.9996    0.9996    0.9996      2767
+      DoS/DDoS     0.9995    0.9998    0.9997     24279
+  Infiltration     1.0000    0.8571    0.9231         7
+Reconnaissance     0.9996    0.9997    0.9996      9992
+    Web Attack     0.9862    0.9817    0.9839       436
+
+      accuracy                         0.9992     47863
+     macro avg     0.9955    0.9755    0.9847     47863
+  weighted avg     0.9992    0.9992    0.9992     47863
