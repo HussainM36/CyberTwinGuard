@@ -233,12 +233,15 @@ def _tags(tags):
 def load_rules(paths, min_level="medium"):
     """Returns (rules, skipped) where skipped is a Counter of reasons."""
     files = []
+    skipped = Counter()
     for p in paths:
-        if os.path.isfile(p):
+        if not os.path.exists(p):
+            skipped[f"FOLDER NOT FOUND: {p}"] += 1      # a typo here used to be silent
+        elif os.path.isfile(p):
             files.append(p)
         else:
             files += glob.glob(os.path.join(p, "**", "*.yml"), recursive=True)
-    rules, skipped = [], Counter()
+    rules = []
     floor = LEVELS[min_level]
     for f in sorted(set(files)):
         try:
