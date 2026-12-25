@@ -21,21 +21,21 @@ ATTACK_LATERAL_FACTOR = {
     "T1110": 1.00,      # Brute Force -> Credential Pivot
     "T1486": 1.25,      # Ransomware -> Aggressive SMB/RDP lateral encryption
     "T1021": 1.10,      # Remote Services Lateral Movement
-    "T1190": 1.15,      # Public/Internal Web App Exploit (RCE)
+    "T1190": 1.00,      # Public/Internal Web App Exploit (RCE)
     "T1041": 1.12,      # SQL Injection & Data Exfiltration
     "T1557": 1.20,      # AiTM Phishing & MFA Session Cookie Hijack
     "T1068": 1.30,      # Edge / VPN Appliance Zero-Day Exploitation
-    "T1685": 1.18,      # ATT&CK v20 Defense Impairment (Disable/Modify Security Tools)
+    "T1685": 1.18,      # ATT&CK v20 Defense Impairment (Disable or Modify Tools)
     "T1078.004": 1.15,  # Shadow API & Cloud/OAuth Token Hijacking
 }
 
-# Attack-specific path routing profiles (Standard + 2026 MITRE ATT&CK v20 threats)
+# Attack-specific path routing profiles (Standard + 2026 MITRE ATT&CK v20.2 threats)
 ATTACK_PATH_PROFILES = {
-    "T1110": {  # Brute Force: targets remote login protocols & identity/endpoint hosts
-        "preferred_protocols": {"SSH", "RDP", "LDAP"},
-        "preferred_ports": {22, 3389, 389},
-        "preferred_targets": {"endpoint", "server"},
-        "mismatch_penalty": 0.38,
+    "T1110": {  # Brute Force: remote logins, then pivots using stolen creds to DB
+        "preferred_protocols": {"SSH", "RDP", "LDAP", "SMB"},
+        "preferred_ports": {22, 3389, 389, 445},
+        "preferred_targets": {"endpoint", "server", "database"},
+        "mismatch_penalty": 0.75,
         "bypasses_mfa": False,
         "impairs_edr": False,
     },
@@ -43,15 +43,15 @@ ATTACK_PATH_PROFILES = {
         "preferred_protocols": {"SMB", "RDP"},
         "preferred_ports": {445, 139, 3389},
         "preferred_targets": {"endpoint", "server", "database"},
-        "mismatch_penalty": 0.32,
+        "mismatch_penalty": 0.45,
         "bypasses_mfa": False,
         "impairs_edr": False,
     },
-    "T1190": {  # Remote Code Execution: targets web/API application servers
-        "preferred_protocols": {"HTTP", "HTTPS", "SSH"},
-        "preferred_ports": {80, 443, 8000, 8080, 8501, 22},
-        "preferred_targets": {"server", "firewall"},
-        "mismatch_penalty": 0.40,
+    "T1190": {  # Remote Code Execution: web/API exploit that can pivot to SQL DB
+        "preferred_protocols": {"HTTP", "HTTPS", "SSH", "SQL"},
+        "preferred_ports": {80, 443, 8000, 8080, 8501, 22, 1433, 5432},
+        "preferred_targets": {"server", "firewall", "database"},
+        "mismatch_penalty": 0.70,
         "bypasses_mfa": False,
         "impairs_edr": False,
     },
@@ -59,7 +59,7 @@ ATTACK_PATH_PROFILES = {
         "preferred_protocols": {"SQL", "HTTP", "HTTPS"},
         "preferred_ports": {1433, 5432, 3306, 80, 443},
         "preferred_targets": {"database", "server"},
-        "mismatch_penalty": 0.28,
+        "mismatch_penalty": 0.40,
         "bypasses_mfa": False,
         "impairs_edr": False,
     },
@@ -67,7 +67,7 @@ ATTACK_PATH_PROFILES = {
         "preferred_protocols": {"HTTPS", "HTTP", "LDAP"},
         "preferred_ports": {443, 80, 389},
         "preferred_targets": {"server", "endpoint"},
-        "mismatch_penalty": 0.45,
+        "mismatch_penalty": 0.55,
         "bypasses_mfa": True,
         "impairs_edr": False,
     },
@@ -75,15 +75,15 @@ ATTACK_PATH_PROFILES = {
         "preferred_protocols": {"HTTPS", "SSH", "RDP"},
         "preferred_ports": {443, 22, 3389},
         "preferred_targets": {"firewall", "server"},
-        "mismatch_penalty": 0.38,
+        "mismatch_penalty": 0.50,
         "bypasses_mfa": True,
         "impairs_edr": False,
     },
-    "T1685": {  # 2026 Defense Impairment (TA0112): disables EDR/autonomous defenses via native tools
+    "T1685": {  # 2026 Defense Impairment (TA0112): disables or modifies security tools
         "preferred_protocols": {"SMB", "LDAP", "RDP", "SSH"},
         "preferred_ports": {445, 389, 3389, 22},
         "preferred_targets": {"server", "database", "endpoint"},
-        "mismatch_penalty": 0.48,
+        "mismatch_penalty": 0.55,
         "bypasses_mfa": False,
         "impairs_edr": True,
     },
@@ -91,7 +91,7 @@ ATTACK_PATH_PROFILES = {
         "preferred_protocols": {"HTTPS", "HTTP", "SQL"},
         "preferred_ports": {443, 80, 8080, 1433, 5432},
         "preferred_targets": {"server", "database"},
-        "mismatch_penalty": 0.34,
+        "mismatch_penalty": 0.45,
         "bypasses_mfa": True,
         "impairs_edr": False,
     },
@@ -110,8 +110,9 @@ def compute_spread_probability(
     open_ports = target_node.get("open_ports", [])
     target_type = target_node.get("type", "server").lower()
 
+    port_closed = port is not None and port not in open_ports
     proto_mult = PROTOCOL_MULTIPLIERS.get(protocol, 1.0)
-    if port is not None and open_ports and port not in open_ports:
+    if port_closed:
         proto_mult *= 0.45
 
     # Apply attack-specific protocol & hardware affinity so each attack takes a distinct path
@@ -122,15 +123,16 @@ def compute_spread_probability(
     if profile:
         bypasses_mfa = profile["bypasses_mfa"]
         impairs_edr = profile["impairs_edr"]
-        proto_match = (protocol in profile["preferred_protocols"]) or (
-            port is not None and port in profile["preferred_ports"]
+        proto_match = (not port_closed) and (
+            (protocol in profile["preferred_protocols"])
+            or (port is not None and port in profile["preferred_ports"])
         )
         target_match = target_type in profile["preferred_targets"]
 
         if proto_match and target_match:
             proto_mult *= 1.22
         elif proto_match or target_match:
-            proto_mult *= 0.85
+            proto_mult *= 1.0
         else:
             proto_mult *= profile["mismatch_penalty"]
 

@@ -1,0 +1,11 @@
+                precision    recall  f1-score   support
+
+        Normal     0.9993    0.9943    0.9968     65033
+Insider threat     0.0885    0.4444    0.1475        81
+
+      accuracy                         0.9936     65114
+     macro avg     0.5439    0.7194    0.5722     65114
+  weighted avg     0.9982    0.9936    0.9957     65114
+
+PR-AUC : 0.2101
+ROC-AUC: 0.9035

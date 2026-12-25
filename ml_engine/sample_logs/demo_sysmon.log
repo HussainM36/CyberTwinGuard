@@ -1,0 +1,1 @@
+<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event"><System><EventID>10</EventID><TimeCreated SystemTime="2026-01-01T10:00:00Z"/><Computer>LAB-PC1</Computer></System><EventData><Data Name="SourceImage">C:\Temp\procdump64.exe</Data><Data Name="TargetImage">C:\Windows\System32\lsass.exe</Data><Data Name="GrantedAccess">0x1010</Data></EventData></Event>

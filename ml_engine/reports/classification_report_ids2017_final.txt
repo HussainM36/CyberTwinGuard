@@ -1,0 +1,14 @@
+Time-ordered split, deduplicated, Destination Port dropped
+
+                precision    recall  f1-score   support
+
+        Benign     0.9954    0.9981    0.9967    683207
+        Botnet     0.2918    0.5711    0.3863       443
+   Brute Force     0.9961    0.9844    0.9902      1285
+      DoS/DDoS     0.9821    0.9182    0.9491     36166
+  Infiltration     1.0000    0.5000    0.6667         4
+Reconnaissance     0.9998    0.9969    0.9983     28287
+
+     micro avg     0.9941    0.9939    0.9940    749392
+     macro avg     0.8775    0.8281    0.8312    749392
+  weighted avg     0.9945    0.9939    0.9941    749392
